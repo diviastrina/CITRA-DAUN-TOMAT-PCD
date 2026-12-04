@@ -26,7 +26,8 @@ VALID_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")
 # Target objek pada Ground Truth Biner untuk evaluasi thresholding nanti:
 # "whole_leaf"   -> Menggabungkan leaf (1), disease (2), spot (3) menjadi objek (255) vs background (0)
 # "disease_only" -> Hanya mengambil disease (2) & spot (3) menjadi objek (255)
-GT_TARGET_MODE = "whole_leaf"
+GT_TARGET_MODE = "whole_leaf"       # Wajib "whole_leaf" karena poligon target di masks_2d bernilai ID 1
+GRAY_ENHANCE_MODE = "lab_a_disease" # Tetap pertahankan peningkatan kontras bercak penyakit L*a*b*
 
 # ==============================================================================
 # 2. TAHAP 1: VALIDASI KELENGKAPAN DATA & PEMBAGIAN DATASET DI AWAL (SPLIT)
@@ -157,11 +158,20 @@ def validate_and_split_dataset():
 # ==============================================================================
 # 3. FUNGSI KONVERSI GRAYSCALE & METODE FILTERING (KERNEL 3x3)
 # ==============================================================================
-def to_grayscale_luminance(img_bgr):
-    """Konversi RGB ke Grayscale sesuai Persamaan (1) jurnal Masa et al. (2024)"""
-    b, g, r = cv2.split(img_bgr)
-    gray = (0.299 * r) + (0.587 * g) + (0.114 * b)
-    return np.clip(gray, 0, 255).astype(np.uint8)
+def to_grayscale_luminance(img_bgr, mode="lab_a_disease"):
+    """Meningkatkan kontras bercak penyakit/daun terhadap background abu-abu sebelum filtering"""
+    if mode == "lab_a_disease":
+        lab = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2LAB)
+        _, a_channel, b_channel = cv2.split(lab)
+        return cv2.addWeighted(a_channel, 0.7, b_channel, 0.3, 0)
+    elif mode == "hsv_saturation":
+        hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
+        _, s_channel, _ = cv2.split(hsv)
+        return s_channel
+    else:
+        b, g, r = cv2.split(img_bgr)
+        gray = (0.299 * r) + (0.587 * g) + (0.114 * b)
+        return np.clip(gray, 0, 255).astype(np.uint8)
 
 def apply_no_filter(gray_img):
     return gray_img.copy()
@@ -209,7 +219,7 @@ def run_filtering_experiments(df_split, ksize=3):
     gray_cache = []
     for _, row in df_split.iterrows():
         img_bgr = cv2.imread(row["image_path"])
-        gray_img = to_grayscale_luminance(img_bgr)
+        gray_img = to_grayscale_luminance(img_bgr, mode=GRAY_ENHANCE_MODE)
         gray_cache.append((row["standard_id"], row["split"], row["base_name"], gray_img))
 
     timing_logs = []
