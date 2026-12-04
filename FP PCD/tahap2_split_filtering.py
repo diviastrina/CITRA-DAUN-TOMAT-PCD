@@ -26,8 +26,8 @@ VALID_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")
 # Target objek pada Ground Truth Biner untuk evaluasi thresholding nanti:
 # "whole_leaf"   -> Menggabungkan leaf (1), disease (2), spot (3) menjadi objek (255) vs background (0)
 # "disease_only" -> Hanya mengambil disease (2) & spot (3) menjadi objek (255)
-GT_TARGET_MODE = "whole_leaf"       # Wajib "whole_leaf" karena poligon target di masks_2d bernilai ID 1
-GRAY_ENHANCE_MODE = "lab_a_disease" # Tetap pertahankan peningkatan kontras bercak penyakit L*a*b*
+GT_TARGET_MODE = "whole_leaf"
+GRAY_ENHANCE_MODE = "hsv_saturation"  # Memisahkan daun + bercak utuh dari latar abu-abu
 
 # ==============================================================================
 # 2. TAHAP 1: VALIDASI KELENGKAPAN DATA & PEMBAGIAN DATASET DI AWAL (SPLIT)

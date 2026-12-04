@@ -1,8 +1,10 @@
 import os
+import shutil
 import time
 import cv2
 import numpy as np
 import pandas as pd
+from scipy.ndimage import binary_fill_holes
 
 # ==============================================================================
 # KONFIGURASI DIREKTORI & PARAMETER (SESUAI JURNAL YU ET AL., 2022)
@@ -130,7 +132,10 @@ def compute_segmentation_metrics(pred_bin, gt_bin):
     dsc_inv = (2.0 * np.logical_and(inv_pred_bool, gt_bool).sum()) / (inv_pred_bool.sum() + gt_bool.sum() + 1e-8)
     if dsc_inv > dsc_normal:
         pred_bool = inv_pred_bool
-        pred_bin = np.where(pred_bool, 255, 0).astype(np.uint8)
+
+    # Tutup lubang hitam di dalam area daun agar bercak penyakit tidak terhapus
+    pred_bool = binary_fill_holes(pred_bool)
+    pred_bin = np.where(pred_bool, 255, 0).astype(np.uint8)
 
     tp = float(np.logical_and(pred_bool, gt_bool).sum())
     fp = float(np.logical_and(pred_bool, ~gt_bool).sum())
@@ -186,6 +191,10 @@ def run_thresholding_benchmark():
         raise FileNotFoundError(f"Manifest tidak ditemukan di {MANIFEST_CSV}. Jalankan skrip Orang 1 terlebih dahulu.")
 
     df_manifest = pd.read_csv(MANIFEST_CSV)
+
+    # Hapus hasil Tahap 3 lama secara otomatis agar bersih sebelum membuat output baru
+    if os.path.exists(SEG_OUT_DIR):
+        shutil.rmtree(SEG_OUT_DIR)
     os.makedirs(SEG_OUT_DIR, exist_ok=True)
 
     thresh_methods = {
